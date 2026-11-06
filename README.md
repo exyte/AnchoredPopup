@@ -217,6 +217,7 @@ dependencies: [
 * iOS 17.0+ 
 
 ## Our other open source SwiftUI libraries
+[LazyCustomLayout](https://github.com/exyte/LazyCustomLayout) - A custom layout protocol for SwiftUI, powered by a lazy scroll view   
 [PopupView](https://github.com/exyte/PopupView) - Toasts and popups library    
 [Grid](https://github.com/exyte/Grid) - The most powerful Grid container     
 [AnimatedTabBar](https://github.com/exyte/AnimatedTabBar) - A tabbar with a number of preset animations   
