@@ -57,6 +57,11 @@ public enum AnchoredPopupBackground {
     }
 }
 
+public enum AnchoredPopupDisappearStyle {
+    case shrinkToAnchor // popup shrinks back into the anchor view, mirroring the appear animation
+    case fade // popup stays in place and only fades out
+}
+
 public enum DisplayMode: Identifiable {
     case sheet // using .fullscreenSheet
     case window // using UIWindow
@@ -68,6 +73,7 @@ public struct PopupParameters {
     var displayMode: DisplayMode = .window
     var position: AnchoredPopupPosition = .screenRelative()
     var animation: Animation = .easeIn(duration: 0.3)
+    var disappearStyle: AnchoredPopupDisappearStyle = .shrinkToAnchor
 
     /// Should open popup on tap on the anchor view
     var openOnTap: Bool = true
@@ -99,6 +105,13 @@ public struct PopupParameters {
     public func animation(_ animation: Animation) -> PopupParameters {
         var params = self
         params.animation = animation
+        return params
+    }
+
+    /// How the popup leaves the screen - default is `shrinkToAnchor`
+    public func disappear(_ style: AnchoredPopupDisappearStyle) -> PopupParameters {
+        var params = self
+        params.disappearStyle = style
         return params
     }
 

@@ -107,7 +107,10 @@ struct AnchoredAnimationView<V>: View where V: View {
         case .shrinking:
             isAnimating = true
             withAnimation(params.animation) {
-                setHiddenState()
+                switch params.disappearStyle {
+                case .shrinkToAnchor: setHiddenState()
+                case .fade: animatableOpacity = 0
+                }
             } completion: {
                 AnchoredAnimationManager.shared.changeStateForAnimation(for: id, state: .hidden)
                 isAnimating = false
