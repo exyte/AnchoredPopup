@@ -22,29 +22,37 @@ class AnchoredAnimationManager: ObservableObject {
         var state: GrowingViewState
     }
 
-    @Published var animations: [AnimationItem] = []
+    private var items: [String: AnimationItem] = [:]
 
     private var statePublishers: [String: CurrentValueSubject<AnimationItem?, Never>] = [:]
     private var framePublishers: [String: CurrentValueSubject<AnimationItem?, Never>] = [:]
-    private var stateCancellables: [String: AnyCancellable] = [:]
-    private var frameCancellables: [String: AnyCancellable] = [:]
 
     static subscript(id: String) -> AnimationItem? {
-        shared.animations.first { $0.id == id }
+        shared.items[id]
     }
 
     func changeStateForAnimation(for id: String, state: GrowingViewState) {
-        if let index = animations.firstIndex(where: { $0.id == id }) {
-            animations[index].state = state
-        }
+        guard var item = items[id], item.state != state else { return }
+
+        item.state = state
+        items[id] = item
+        statePublishers[id]?.send(item)
     }
 
     func updateFrame(for id: String, frame: CGRect) {
-        if let index = animations.firstIndex(where: { $0.id == id }) {
-            animations[index].buttonFrame = frame
-        } else {
-            animations.append(AnimationItem(id: id, buttonFrame: frame, state: .hidden))
+        guard var item = items[id] else {
+            let item = AnimationItem(id: id, buttonFrame: frame, state: .hidden)
+            items[id] = item
+            statePublishers[id]?.send(item)
+            framePublishers[id]?.send(item)
+            return
         }
+
+        guard item.buttonFrame != frame else { return }
+
+        item.buttonFrame = frame
+        items[id] = item
+        framePublishers[id]?.send(item)
     }
 
     func statePublisher(for id: String) -> CurrentValueSubject<AnimationItem?, Never> {
@@ -52,13 +60,7 @@ class AnchoredAnimationManager: ObservableObject {
             return publisher
         }
 
-        let subject = CurrentValueSubject<AnimationItem?, Never>(nil)
-
-        stateCancellables[id] = $animations
-            .compactMap { animations in animations.first { $0.id == id } }
-            .removeDuplicates { $0.state == $1.state }
-            .sink { subject.send($0) }
-
+        let subject = CurrentValueSubject<AnimationItem?, Never>(items[id])
         statePublishers[id] = subject
         return subject
     }
@@ -68,13 +70,7 @@ class AnchoredAnimationManager: ObservableObject {
             return publisher
         }
 
-        let subject = CurrentValueSubject<AnimationItem?, Never>(nil)
-
-        frameCancellables[id] = $animations
-            .compactMap { animations in animations.first { $0.id == id } }
-            .removeDuplicates { $0.buttonFrame == $1.buttonFrame }
-            .sink { subject.send($0) }
-
+        let subject = CurrentValueSubject<AnimationItem?, Never>(items[id])
         framePublishers[id] = subject
         return subject
     }

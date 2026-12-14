@@ -31,7 +31,7 @@ struct AnchoredAnimationView<V>: View where V: View {
                         .onAppear {
                             Task { @MainActor in
                                 contentSize = geo.size
-                                if let animation = AnchoredAnimationManager.shared.animations.first(where: { $0.id == id }) {
+                                if let animation = AnchoredAnimationManager[id] {
                                     setupAndLaunchAnimation(animation)
                                 }
                             }
@@ -75,7 +75,7 @@ struct AnchoredAnimationView<V>: View where V: View {
     /// should be instead of leaving it frozen at whatever was true when it last animated.
     private func refreshDisplayedLayoutIfNeeded() {
         guard !isAnimating,
-              let animation = AnchoredAnimationManager.shared.animations.first(where: { $0.id == id }),
+              let animation = AnchoredAnimationManager[id],
               animation.state == .displayed else { return }
 
         setDisplayedState()
@@ -97,7 +97,7 @@ struct AnchoredAnimationView<V>: View where V: View {
                 setDisplayedState()
             } completion: {
                 // only update state if in growing state and not interrupted by shrinking
-                let currentState = AnchoredAnimationManager.shared.animations.first(where: { $0.id == id })?.state
+                let currentState = AnchoredAnimationManager[id]?.state
                 if currentState == .growing {
                     AnchoredAnimationManager.shared.changeStateForAnimation(for: id, state: .displayed)
                 }

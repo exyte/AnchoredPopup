@@ -15,23 +15,18 @@ struct TriggerButton<V>: ViewModifier where V: View {
     func body(content: Content) -> some View {
         content
             .background(ScreenMetricsReader())
-            .overlay {
-                GeometryReader { geo in
-                    Color.clear
-                        .preference(key: ButtonFramePreferenceKey.self, value: ButtonFrameInfo(id: id, frame: geo.frame(in: .global)))
-                }
-            }
-            .onPreferenceChange(ButtonFramePreferenceKey.self) { value in
+            // Unlike a preference, this also fires when an ancestor moves the view (a transition, an offset, scrolling) without changing its own size.
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .global)
+            } action: { frame in
                 Task { @MainActor in
-                    if id == value.id {
-                        AnchoredAnimationManager.shared.updateFrame(for: value.id, frame: value.frame)
-                    }
+                    AnchoredAnimationManager.shared.updateFrame(for: id, frame: frame)
                 }
             }
             .simultaneousGesture(
                 params.openOnTap ? TapGesture().onEnded { _ in
                     // trigger displaying animation only if popup is hidden
-                    let currentState = AnchoredAnimationManager.shared.animations.first(where: { $0.id == id })?.state
+                    let currentState = AnchoredAnimationManager[id]?.state
                     if currentState == .hidden || currentState == nil {
                         hideKeyboard()
                         AnchoredAnimationManager.shared.changeStateForAnimation(for: id, state: .growing)
